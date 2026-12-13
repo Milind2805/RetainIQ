@@ -1,4 +1,4 @@
-# Olist Customer Retention Analysis
+# RetainIQ
 
 **Is retention worth fixing at a Brazilian e-commerce marketplace, and where should a team spend first?**
 
