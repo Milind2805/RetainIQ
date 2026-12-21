@@ -42,11 +42,11 @@ These are alternative scenarios, not cumulative. Each assumes one extra order pe
 ## Methodology
 
 1. **Data prep:** joined orders, customers, items, payments, reviews and products. Used `customer_unique_id` (not `customer_id`) to identify repeat buyers.
-2. **Order filtering:** [state which order statuses you kept, e.g. delivered only].
+2. **Order filtering:** kept delivered orders only (`order_status = 'delivered'` with a delivery date), and summed item value and freight per order (`sql/02_clean_view.sql`).
 3. **Return definition:** a customer is a true returner if they place a second order on a later day than their first. Same-day orders are excluded.
 4. **Cohorts:** customers grouped by first-order month, with a 90-day return window per cohort.
 5. **Category:** assigned from the most expensive item in the first order.
-6. **Segment comparisons:** [state the test used for "higher than rest", e.g. two-proportion z-test, and any minimum cohort size].
+6. **Segment comparisons:** each category with at least 500 customers is compared with all other customers using Fisher's exact test, with Wilson 95% confidence intervals. p-values are adjusted for multiple comparisons with the Benjamini-Hochberg method (`python/significance_tests.py`, output in `results/python_outputs/`). Delivery and review score are checked with chi-square tests, and a trend test for review score.
 7. **Visualization:** Power BI dashboard with four pages (see below).
 
 ## Dashboard Pages
@@ -67,25 +67,31 @@ These are alternative scenarios, not cumulative. Each assumes one extra order pe
 
 ## Tech Stack
 
-- [SQL (PostgreSQL / SQLite / BigQuery) and/or Python (pandas)]
+- SQL (PostgreSQL) for cleaning, cohorts and sizing
+- Python (pandas, SciPy) for significance tests
 - Power BI Desktop
 - Dataset: [Olist Brazilian E-Commerce Public Dataset](https://www.kaggle.com/datasets/olistbr/brazilian-ecommerce) on Kaggle
 
 ## Repository Structure
 
 ```
-├── data/              # raw Olist CSVs (not committed, see Setup)
-├── sql/               # cleaning and cohort queries & exploratory analysis
-├── dashboard/         # Power BI .pbix file
+├── sql/                 # numbered queries: setup, explore, clean view, validation, repeat purchase, return drivers, sizing
+├── python/              # significance_tests.py (Fisher's exact, chi-square, Benjamini-Hochberg)
+├── results/             # CSV exports of the query results
+│   └── python_outputs/  # significance test outputs
+├── olist_retention_analysis_dashboard.pbix
 ├── olist_retention_analysis_dashboard.pdf
+├── dashboard.png
 └── README.md
 ```
 
 ## Setup
 
-1. Download the dataset from Kaggle and place the CSVs in `data/`.
-2. Run the queries in `sql/` in order (or the notebook in `notebooks/`) to build the analysis tables.
-3. Open `dashboard/olist_retention.pbix` in Power BI Desktop and refresh the data source path.
+1. Download the dataset from Kaggle and extract the CSVs.
+2. In `psql`, run `sql/olist_setup.sql` (edit the folder path at the top) to load the tables into a PostgreSQL database.
+3. Run `sql/01_explore.sql` to `sql/06_opportunity_sizing.sql` in order. Export the results you need to `results/` as CSV.
+4. `pip install pandas scipy numpy`, then run `python python/significance_tests.py` from the repo root.
+5. Open `olist_retention_analysis_dashboard.pbix` in Power BI Desktop and update the data source path if Power BI asks.
 
 ## Author
 
